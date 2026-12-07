@@ -30,6 +30,7 @@ function navFor(user, pendingAssignmentReviewCount = 0, staffWorkspace = "operat
   const assignmentInboxLink = `<a class="${reviewCount ? "assignment-review-alert" : ""}" href="/admin/assignment-submissions">Assignment Inbox${reviewCount ? ` <b class="assignment-review-count" aria-label="${escapeHtml(reviewCount)} assignments need review">${escapeHtml(reviewCount)}</b>` : ""}</a>`;
   const teachingLinks = `
     <a href="/admin/courses">Courses</a>
+    <a href="/admin/secure-midterms">Midterm proctor desk</a>
     ${assignmentInboxLink}
     <a href="/admin/student-contacts">Student contacts</a>
     <a href="/admin/schedule">Schedule</a>
@@ -72,6 +73,7 @@ function navFor(user, pendingAssignmentReviewCount = 0, staffWorkspace = "operat
   `;
   const instructorLinks = `
     <a href="/admin/courses">Dashboard</a>
+    <a href="/admin/secure-midterms">Midterm proctor desk</a>
     ${teachingLinks}
     <details class="sis-more-menu"><summary>More</summary><div class="sis-more-links"><a href="/admin/students">Students</a>${sharedMore}</div></details>
   `;

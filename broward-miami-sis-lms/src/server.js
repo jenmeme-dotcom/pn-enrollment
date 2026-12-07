@@ -18,6 +18,7 @@ const { db, initialize, databaseFile } = require("./db");
 const { isMidtermTitle, isProtectedMajorAssessmentTitle } = require("./courseworkAvailability");
 const { FUNDAMENTALS_SLUG, SUPPORTING_ACTIVITY_NOTE, markCoursePointActivities, summarizeCourseGradePoints } = require("./courseGradePolicy");
 const { PROJECT_GRADING_NOTE, projectsForCourse, markCourseProjects } = require("./courseProjects");
+const { midtermReturnPath, registerSecureMidterms } = require("./secureMidterms");
 const {
   courses,
   feeSchedule,
@@ -8077,7 +8078,9 @@ app.post("/login", (req, res) => {
     return res.redirect("/login");
   }
   req.session.userId = user.id;
-  res.redirect(user.role === "student" ? (studentPhotoAccessAllowed(user) ? "/student" : "/student/photo-required") : "/admin");
+  const midtermPath = midtermReturnPath(req.session.pnMidtermReturn);
+  delete req.session.pnMidtermReturn;
+  res.redirect(user.role === "student" ? (studentPhotoAccessAllowed(user) ? midtermPath || "/student" : "/student/photo-required") : "/admin");
 });
 
 app.post("/logout", (req, res) => {
@@ -16458,6 +16461,7 @@ app.get("/student/courses", requireAuth, requireRole("student"), (req, res) => {
         </div>
         <div class="financial-actions">
           <a class="button ghost" href="/student">Dashboard</a>
+          ${enrollments.some((row) => !row.withdrawn_at && row.status === "active" && projectsForCourse(row.slug).length) ? '<a class="button ghost" href="/student/midterms">Secure midterms</a>' : ""}
           ${registrationOpen ? `<a class="button" href="/student/registration">Register for courses</a>` : ""}
         </div>
       </div>
@@ -19481,6 +19485,17 @@ app.post("/webhooks/ghl/purchase", (req, res) => {
     );
     res.status(422).json({ ok: false, error: error.message });
   }
+});
+
+app.use("/student/midterms", (req, res, next) => {
+  const path = midtermReturnPath(req.originalUrl);
+  if (req.method === "GET" && path && !req.session.userId) req.session.pnMidtermReturn = path;
+  next();
+});
+registerSecureMidterms(app, {
+  db, requireAuth, requireRole, render, isClassLocked, transaction: withImmediateTransaction,
+  upload: multer({ storage: multer.memoryStorage(), limits: { fileSize: 256 * 1024, files: 1, fields: 3 } }),
+  publicAppUrl, recordSystemActivity
 });
 
 app.use((req, res) => {
